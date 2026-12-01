@@ -118,7 +118,6 @@
     "lead": "Pilih layanan dan jam di area Anda, bayar di muka, lalu tonton Petugas HomeKlin bekerja dari ponsel Anda.",
     "cta": "Pesan sekarang",
     "prices": "Lihat harga",
-    "haveAccount": "Sudah punya akun?",
     "photoAlt": "Petugas kebersihan mengelap meja dapur"
   },
   "HeroJobCard": {
@@ -310,6 +309,7 @@
     "emptyBody": "Pesanan Anda muncul di sini dengan statusnya, dari dibayar sampai selesai. Saat petugas bekerja, Anda dapat menonton siaran langsung dari halaman ini.",
     "orderLine": "Pesanan {code}",
     "orderLineWithTime": "Pesanan {code}, {arrival}",
+    "backToPayment": "Kembali ke pembayaran",
     "backToHome": "Kembali ke Beranda"
   },
   "SupportPage": {
@@ -596,7 +596,7 @@
     "errorBody": "Ada gangguan saat membaca pesanan Anda. Muat ulang halaman untuk mencoba lagi.",
     "retry": "Muat ulang",
     "detailsLeadAwaiting": "Waktu pekerjaan sudah lewat dan Petugas belum check-out. Hubungi bantuan bila ada yang perlu dicek.",
-    "detailsLeadMissed": "Jadwal sudah lewat tanpa Petugas check-in, jadi pekerjaan ini tidak terlaksana.",
+    "detailsLeadMissed": "Tidak ada Petugas yang ditugaskan atau check-in pada waktunya, jadi pekerjaan ini tidak terlaksana.",
     "detailsLeadCompleted": "Pekerjaan ini sudah selesai.",
     "paidWith": "{method}, {price}",
     "helpLabel": "Bantuan",
@@ -632,6 +632,7 @@
     "listNone": "Rekaman tidak tersedia"
   },
   "LiveStream": {
+    "buffering": "Memuat…",
     "title": "Tonton langsung",
     "liveBadge": "Siaran langsung",
     "cleanerRole": "Petugas HomeKlin",
@@ -726,6 +727,8 @@
       "notFound": "Pesanan ini tidak ditemukan di akun Anda.",
       "notPayable": "Pesanan ini tidak lagi menunggu pembayaran. Muat ulang halaman untuk melihat statusnya.",
       "paymentUnavailable": "Pembayaran belum dapat dimulai. Coba lagi dalam beberapa saat.",
+      "pointsRefused": "Poin belum bisa dipakai untuk pesanan ini. Muat ulang halaman lalu coba lagi.",
+      "closed": "Waktu membayar sudah habis: pesanan ditutup 1,5 jam sebelum jadwal. Silakan pilih jadwal lain.",
       "tooManyAttempts": "Terlalu banyak percobaan untuk pesanan ini. Hubungi bantuan kami untuk membayarnya.",
       "invalidChoice": "Cara membayar ini tidak tersedia. Pilih cara lain."
     }
@@ -784,6 +787,7 @@
   },
   "CleanerJobPage": {
     "title": "Pekerjaan",
+    "backHome": "Beranda",
     "back": "Pekerjaan",
     "when": "{day}, {window} WIB",
     "detailsLabel": "Rincian pekerjaan",
@@ -866,7 +870,8 @@
       "assigned": "Ditugaskan",
       "inProgress": "Check-in pukul {time}",
       "completed": "Selesai pukul {time}",
-      "overdue": "Belum check-out"
+      "overdue": "Belum check-out",
+      "missed": "Tidak terlaksana"
     },
     "noCleaner": "Belum ditugaskan",
     "serviceFallback": "Layanan tidak aktif"
@@ -896,6 +901,12 @@
     "noAgencyBody": "Hubungi admin HomeKlin agar akun Anda dihubungkan ke agensi Anda.",
     "errorTitle": "Ringkasan imbalan belum bisa dimuat.",
     "errorBody": "Muat ulang halaman untuk mencoba lagi. Jika tetap gagal, hubungi admin HomeKlin.",
+    "waiting": {
+      "urgent": "{count, plural, other {# pekerjaan}} urgent: segera tugaskan Petugas, sebelum 1,5 jam sebelum jadwal, atau pesanannya gagal.",
+      "title": "{count, plural, other {# pekerjaan}} menunggu Petugas",
+      "body": "Tugaskan Petugas agar pelanggan tahu siapa yang datang.",
+      "link": "Lihat pekerjaan"
+    },
     "statsLabel": "Angka utama, {days, number} hari terakhir",
     "stats": {
       "total": "Imbalan agensi",
@@ -1085,12 +1096,16 @@
       "all": "Semua",
       "unassigned": "Perlu petugas",
       "assigned": "Ditugaskan",
-      "inProgress": "Berlangsung"
+      "inProgress": "Berlangsung",
+      "overdue": "Belum check-out",
+      "missed": "Tidak terlaksana"
     },
     "searchLabel": "Cari pekerjaan",
     "searchPlaceholder": "Nomor pesanan, layanan, alamat, petugas",
     "searchSubmit": "Cari",
     "count": "{count, plural, =0 {Tidak ada pekerjaan} other {# pekerjaan}}, paling awal di atas",
+    "countNewest": "{count, plural, =0 {Tidak ada pekerjaan} other {# pekerjaan}}, pesanan terbaru di atas",
+    "countLatest": "{count, plural, =0 {Tidak ada pekerjaan} other {# pekerjaan}}, jadwal terbaru di atas",
     "countSearch": "{count, plural, =0 {Tidak ada pekerjaan} other {# pekerjaan}} untuk “{query}”",
     "searchEmptyTitle": "Tidak ada pekerjaan yang cocok",
     "searchEmptyBody": "Coba kata lain, atau hapus pencarian untuk melihat semua pekerjaan.",
@@ -1098,6 +1113,9 @@
     "emptyBody": "Pekerjaan yang sudah dibayar dan diarahkan ke agensi Anda muncul di sini. Dari halaman ini Anda menugaskan petugas.",
     "filterEmptyTitle": "Tidak ada pekerjaan dengan status ini",
     "filterEmptyBody": "Pilih Semua untuk melihat setiap pekerjaan yang belum selesai.",
+    "urgent": "Urgent, tugaskan sebelum {time} WIB",
+    "missedNote": "Pekerjaan ini belum ditugaskan 1,5 jam sebelum jadwal, atau tidak ada petugas yang check-in sampai jadwalnya selesai. Petugas tidak bisa ditugaskan lagi.",
+    "overdueNote": "Petugas sudah check-in, tetapi belum check-out setelah jadwal berakhir. Hubungi petugasnya.",
     "caption": "Pekerjaan masuk agensi Anda",
     "table": {
       "order": "Pesanan",
@@ -1108,6 +1126,7 @@
       "fee": "Imbalan agensi"
     },
     "serviceFallback": "Layanan tidak aktif",
+    "noCleaner": "Belum ada petugas",
     "change": "Ganti",
     "changeFor": "Ganti petugas {name}",
     "whenValue": "{day}, {window} WIB",
@@ -1117,7 +1136,8 @@
       "assigned": "Ditugaskan",
       "inProgress": "Berlangsung",
       "completed": "Selesai",
-      "overdue": "Belum check-out"
+      "overdue": "Belum check-out",
+      "missed": "Tidak terlaksana"
     },
     "detailFor": "Lihat detail {service}, {day}",
     "assign": {
@@ -1126,6 +1146,7 @@
       "submit": "Tugaskan",
       "pending": "Menugaskan…",
       "done": "Ditugaskan ke {name}.",
+      "doneOrder": "{code} ditugaskan ke {name}.",
       "noCleaners": "Belum ada petugas.",
       "addCleaners": "Tambahkan petugas",
       "errors": {
@@ -1133,6 +1154,9 @@
         "notFound": "Pesanan ini tidak ditemukan lagi. Muat ulang halaman.",
         "cleanerNotFound": "Pilih salah satu petugas agensi Anda.",
         "started": "Petugas sudah check-in, jadi petugasnya tidak bisa diganti lagi.",
+        "ended": "Jadwal pekerjaan ini sudah lewat, jadi petugas tidak bisa ditugaskan lagi.",
+        "late": "Batas penugasan, 1,5 jam sebelum jadwal, sudah lewat. Pesanan ini tidak terlaksana.",
+        "busy": "Petugas ini sudah punya pekerjaan lain di jam yang sama. Pilih Petugas lain.",
         "unavailable": "Penugasan belum bisa disimpan. Coba lagi sebentar lagi."
       }
     },
@@ -1218,6 +1242,7 @@
     "cleanerTitle": "Petugas",
     "ownCleaner": "Petugas agensi Anda",
     "noCleaner": "Belum ada petugas",
+    "missedCleaner": "Pekerjaan ini belum ditugaskan 1,5 jam sebelum jadwal, atau tidak ada petugas yang check-in sampai jadwalnya selesai, jadi petugas tidak bisa ditugaskan lagi.",
     "stepsTitle": "Status pekerjaan",
     "steps": {
       "assigned": "Ditugaskan",
@@ -1231,7 +1256,8 @@
       "assigned": "Ditugaskan",
       "inProgress": "Berlangsung",
       "completed": "Selesai",
-      "overdue": "Belum check-out"
+      "overdue": "Belum check-out",
+      "missed": "Tidak terlaksana"
     },
     "recordingTitle": "Rekaman pekerjaan",
     "loading": "Memuat video…",
@@ -1245,6 +1271,7 @@
     "recordingAfter": "Rekaman tersedia setelah pekerjaan selesai, selama 7 hari.",
     "liveNone": "Belum ada siaran untuk pekerjaan ini.",
     "liveLater": "Siaran dimulai saat petugas check-in di alamat.",
+    "liveMissed": "Pekerjaan ini tidak terlaksana, jadi tidak ada siaran.",
     "noNote": "Tidak ada catatan.",
     "feeEstimate": "{fee} (perkiraan, pasti setelah petugas check-out)"
   },
@@ -1344,6 +1371,7 @@
     "unavailable": "Perubahan belum bisa disimpan. Coba lagi sebentar lagi."
   },
   "AgencyLiveStream": {
+    "buffering": "Memuat…",
     "videoLabel": "Siaran langsung {name}",
     "region": "Siaran {name}, {service}",
     "started": "Mulai {time} WIB",
@@ -1372,6 +1400,7 @@
     "expiredBody": "Rekaman dihapus otomatis 7 hari setelah pekerjaan selesai, jadi tidak bisa diputar lagi."
   },
   "AdminMonitorPage": {
+    "buffering": "Memuat…",
     "title": "Pemantauan langsung",
     "summary": "{live, plural, other {# pekerjaan sedang berlangsung}}. {troubled, plural, other {# terkendala}}.",
     "summaryWaiting": "{waiting, plural, other {# belum check-in}}.",
@@ -1916,6 +1945,8 @@
   },
   "AuthShell": {
     "homeLink": "HomeKlin, halaman depan",
+    "backToSupport": "Kembali ke Bantuan",
+    "backToServices": "Kembali ke pilihan layanan",
     "back": "Kembali ke beranda",
     "panelLabel": "Tentang HomeKlin",
     "tagline": "Satu pintu untuk <accent>semua</accent> akun HomeKlin",
@@ -2010,6 +2041,7 @@
   },
   "AccountChip": {
     "signIn": "Masuk",
+    "signUp": "Daftar",
     "account": "{name}, akun Anda",
     "accountNoName": "Akun Anda",
     "dashboard": "{name}, dasbor Anda",
@@ -2028,6 +2060,7 @@
   },
   "AdminOrderPage": {
     "title": "Detail pesanan",
+    "backToTicket": "Kembali ke tiket",
     "back": "Kembali ke pemantauan langsung",
     "subtitle": "Pesanan {code}, {day}, {window}",
     "openChat": "Buka obrolan pelanggan",
@@ -2039,6 +2072,7 @@
     "state": {
       "unassigned": "Belum ada petugas",
       "assigned": "Belum check-in",
+      "missed": "Tidak terlaksana",
       "active": "Sedang berlangsung",
       "weak": "Sinyal lemah",
       "disconnected": "Terputus",
@@ -2053,6 +2087,8 @@
       "disconnectedNote": "Siaran terputus pukul {time}. Petugas belum tersambung kembali.",
       "waitingNote": "Siaran dimulai setelah petugas check-in di alamat.",
       "unassignedNote": "Agensi belum menugaskan petugas, jadi belum ada siaran.",
+      "missedFrame": "Tidak terlaksana",
+      "missedNote": "Jadwal sudah lewat dan tidak ada petugas yang check-in, jadi tidak ada siaran.",
       "noStreamFrame": "Belum ada siaran",
       "noStreamNote": "Petugas check-in pukul {time}, tetapi belum memulai siaran.",
       "endedFrame": "Siaran berakhir",
@@ -2123,6 +2159,7 @@
         "weak": "Sinyal lemah",
         "disconnected": "Siaran terputus",
         "completed": "Selesai",
+        "missed": "Tidak terlaksana",
         "created": "Dipesan",
         "paid": "Dibayar"
       },
@@ -2197,6 +2234,7 @@
     "windowsLeadNoService": "Pilih layanan di atas untuk melihat jam yang cocok dengannya.",
     "dayLabel": "Tanggal",
     "dayFull": "{day} (penuh)",
+    "dayClosed": "{day} (tidak tersedia)",
     "windowsError": "Jam kosong tidak dapat dimuat saat ini. Muat ulang halaman untuk mencoba lagi.",
     "windowsEmpty": "Semua jam di {area} untuk {days, plural, other {# hari}} ke depan sudah terisi. Coba lagi nanti, atau pilih area lain.",
     "chipsLegend": "Jam datang, {day}",
@@ -2221,12 +2259,31 @@
     "barNoTime": "Jam belum dipilih",
     "barWindow": "{start}-{end} WIB"
   },
+  "Points": {
+    "title": "Poin refund",
+    "amount": "{points, number} poin",
+    "body": "1 poin bernilai Rp1 untuk pesanan berikutnya, dan tidak bisa diuangkan.",
+    "historyLabel": "Riwayat poin",
+    "earned": "Pesanan {code} tidak terlaksana",
+    "used": "Dipakai untuk pesanan {code}",
+    "price": "Harga layanan",
+    "usedRow": "Poin dipakai",
+    "useTitle": "Pakai poin refund",
+    "useWhole": "Anda punya {balance}. Pesanan ini bisa dibayar penuh dengan {use}.",
+    "usePart": "Anda punya {balance}. Pakai {use}, lalu bayar sisanya {rest} dengan cara bayar di bawah.",
+    "payWhole": "Bayar dengan {use}",
+    "payPart": "Pakai {use}",
+    "missedTitle": "Pesan jadwal lain",
+    "missedBody": "Pembayaran Anda menjadi {points}, yang bisa dipakai saat memesan lagi.",
+    "bookAgain": "Pesan lagi"
+  },
   "PaymentMethod": {
     "qris": "QRIS",
     "bankTransfer": "Virtual account",
     "card": "Kartu kredit atau debit",
     "ewallet": "Dompet digital",
     "store": "Gerai ritel",
+    "points": "Poin refund",
     "other": "Metode lain"
   },
   "OrderHero": {
@@ -2238,7 +2295,7 @@
     "headlineAwaiting": "Menunggu konfirmasi selesai",
     "headlineMissed": "Pesanan ini tidak terlaksana",
     "missedName": "Tidak ada Petugas",
-    "missedBody": "Jadwalnya sudah lewat. Hubungi bantuan bila Anda perlu jadwal baru.",
+    "missedBody": "Silakan pilih jadwal lain, atau hubungi bantuan bila perlu.",
     "unassignedBody": "Nama dan fotonya tampil di sini setelah ditugaskan.",
     "checkedInFact": "Check-in di alamat Anda pukul {time} WIB",
     "liveFact": "Dapat ditonton langsung dari halaman ini",
@@ -2393,6 +2450,7 @@
       "sandbox": {
         "title": "Mode uji Midtrans",
         "body": "Tidak ada uang yang dipindahkan. Untuk menyelesaikan pembayaran ini, buka simulator Midtrans dan masukkan nomor atau kode di atas.",
+        "qrisBody": "Tidak ada uang yang dipindahkan. Untuk menyelesaikan pembayaran ini, salin alamat gambar QR di atas (klik kanan atau tekan lama), lalu tempel di simulator Midtrans.",
         "link": "Buka simulator Midtrans"
       }
     },
@@ -2545,8 +2603,10 @@
   "TimeChip": {
     "label": "{start} sampai {end} WIB",
     "fullLabel": "{start} sampai {end} WIB, penuh",
+    "closedLabel": "{start} sampai {end} WIB, tidak tersedia",
     "range": "{start}-{end}",
-    "full": "penuh"
+    "full": "penuh",
+    "closed": "tidak tersedia"
   },
   "BookingTrust": {
     "line": "Petugas HomeKlin check-in di alamat Anda, dan hanya Anda serta tim pemantau HomeKlin yang dapat menonton siarannya."

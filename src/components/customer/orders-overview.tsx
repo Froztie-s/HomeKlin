@@ -2,6 +2,7 @@ import { ArrowRight, Check, ChevronRight, ClipboardList, History, Lock } from "l
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { ButtonLink } from "@/components/ui/button-link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Link } from "@/i18n/navigation";
@@ -11,7 +12,9 @@ import { flowAccentButton, flowCard, flowCardTitle, flowPageTitle, flowTextLink 
 import { initialsOf } from "./job-progress";
 import { HelpCard } from "./order-details";
 import { OrderList } from "./order-list";
+import { withOrigin } from "./order-back";
 import { getOrderWords } from "./order-status";
+import { PointsCard } from "./points-card";
 import { splitOrders } from "./orders-overview-data";
 
 type OrdersOverviewProps = {
@@ -37,6 +40,8 @@ export async function OrdersOverview({ orders, serviceName, account, now }: Orde
 
   return (
     <div className="flex flex-col gap-6 md:gap-7">
+      {/* A cleaner assigned or a check-in shows without a reload (2026-12-01). */}
+      <AutoRefresh />
       <header className="flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
         <div className="flex min-w-0 flex-col gap-2">
           <h1 className={flowPageTitle}>{t("title")}</h1>
@@ -87,7 +92,7 @@ export async function OrdersOverview({ orders, serviceName, account, now }: Orde
                     <span>{t("recordingLater")}</span>
                   </p>
                   <div className="mt-6 flex flex-wrap gap-3">
-                    <Link href={`/orders/live?order=${order.id}`} className={flowAccentButton}>
+                    <Link href={withOrigin(`/orders/live?order=${order.id}`, "home")} className={flowAccentButton}>
                       {t("watch")}
                       <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
                     </Link>
@@ -158,6 +163,7 @@ export async function OrdersOverview({ orders, serviceName, account, now }: Orde
             <p className="mt-4 text-sm text-ink-muted">{t("accountBody")}</p>
             <SignOutButton className="mt-4 w-fit" />
           </section>
+          <PointsCard now={now} />
           <section aria-labelledby="tentang-rekaman" className={flowCard}>
             <h2 id="tentang-rekaman" className={flowCardTitle}>
               {t("recordingTitle")}
@@ -170,7 +176,7 @@ export async function OrdersOverview({ orders, serviceName, account, now }: Orde
                 </li>
               ))}
             </ul>
-            <Link href="/orders/recording" className={`${flowTextLink} mt-3`}>
+            <Link href={withOrigin("/orders/recording", "home")} className={`${flowTextLink} mt-3`}>
               {t("seeRecordings")}
             </Link>
           </section>

@@ -32,6 +32,11 @@ function documentHref(): string {
 }
 
 let firstOfDocument = true;
+/** Where the page stands in the tab's history, or null in a browser that does not say (no Navigation API). */
+function entryIndex(): number | null {
+  const { navigation } = window as Window & { navigation?: { currentEntry?: { index: number } | null } };
+  return navigation?.currentEntry?.index ?? null;
+}
 
 // Remembers each page the customer opens in this tab (./flow-memory.ts), so the booking flow's
 // "Kembali" on step 1 knows where they came from. Every page has it (the root layout), because the flow
@@ -55,13 +60,13 @@ export function FlowEntryTracker() {
       if (initial !== href) {
         // The customer already left the page this document opened at: record it first.
         recordVisit(initial, before);
-        recordVisit(href, initial);
+        recordVisit(href, initial, entryIndex());
       } else {
-        recordVisit(href, before);
+        recordVisit(href, before, entryIndex());
       }
       return;
     }
-    recordVisit(href, lastVisit());
+    recordVisit(href, lastVisit(), entryIndex());
   }, [pathname, query]);
   return null;
 }

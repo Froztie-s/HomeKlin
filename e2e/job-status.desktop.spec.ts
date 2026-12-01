@@ -33,7 +33,8 @@ test.beforeAll(async ({ browser, baseURL }) => {
   world = await createJobWorld("t18d");
   const agency = await world.agency(agencyName);
   const cleaner = await world.cleaner(agency.id, "Uji Petugas Meja");
-  jobs.unassigned = (await world.job({ agencyId: agency.id, cleaner: null, startsIn: 3, address: address.unassigned })).id;
+  // A job without a cleaner fails 1.5 hours before its window (2026-12-01), so this one starts later.
+  jobs.unassigned = (await world.job({ agencyId: agency.id, cleaner: null, startsIn: 300, address: address.unassigned })).id;
   jobs.assigned = (await world.job({ agencyId: agency.id, cleaner, startsIn: 4, address: address.assigned })).id;
   jobs.started = (await world.job({ agencyId: agency.id, cleaner, startsIn: 1, address: address.started, checkedInMinutesAgo: 2 })).id;
   jobs.finished = (await world.job({ agencyId: agency.id, cleaner, startsIn: 2, address: address.finished, completedMinutesAgo: 1 })).id;
@@ -66,7 +67,7 @@ test.describe("the agency", () => {
 
   test("sees each of its jobs with the cleaner and where it stands; only jobs not started can be assigned", async ({ page }) => {
     // Since D2 the jobs not finished are "Pekerjaan masuk" and the finished ones "Pesanan selesai".
-    await page.goto("/agency/orders");
+    await page.goto("/agency/orders?status=all");
     const table = page.getByRole("table", { name: "Pekerjaan masuk agensi Anda" });
     await expect(table).toBeVisible();
     await expect(table.getByRole("row")).toHaveCount(4); // the header and three open jobs: only its own
@@ -97,7 +98,7 @@ test.describe("the agency", () => {
   });
 
   test("reads in English", async ({ page }) => {
-    await page.goto("/en/agency/orders");
+    await page.goto("/en/agency/orders?status=all");
     const table = page.getByRole("table", { name: "Your agency’s incoming jobs" });
     await expect(rowOf(table, address.unassigned)).toContainText("Needs a cleaner");
     await expect(rowOf(table, address.started)).toContainText("In progress");

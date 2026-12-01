@@ -5,9 +5,9 @@ import { Notice } from "@/components/admin/notice";
 import { jakartaDayOf } from "@/components/customer/booking-query";
 import { getSlotLabels } from "@/components/customer/slot-labels";
 import { EmptyState } from "@/components/ui/empty-state";
+import { BackLink } from "@/components/ui/back-link";
 import { PageHeader } from "@/components/ui/page-header";
 import { ClientMessages } from "@/i18n/client-messages";
-import { Link } from "@/i18n/navigation";
 import { AgencyError, getMyAgency } from "@/lib/agency/agency";
 import { getCatalogServices, getServiceAreas } from "@/lib/catalog/cached";
 import { splitDuration } from "@/lib/catalog/customer-duration";
@@ -15,9 +15,11 @@ import { formatRupiah } from "@/lib/format";
 import { jobProgress, JobsError, listAgencyCleaners, listAgencyJobs, type AgencyCleaner, type AgencyJob } from "@/lib/jobs/jobs";
 import { listLiveStreams, StreamError, type LiveStream } from "@/lib/stream/streams";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { formatAgencyDate } from "./agency-views";
-import { Initials, JobStatus, Panel } from "./agency-ui";
+import { formatAgencyDate, parsePastRecording, parseSearch, type IncomingStatus } from "./agency-views";
+import { Initials, JobStatus, Panel, UrgentPill } from "./agency-ui";
+import { isUrgent, orderCutoffAt } from "@/lib/jobs/order-cutoff";
 import { AssignCleaner } from "./assign-cleaner";
+import { LiveStateProvider } from "./live-state";
 import { LiveStatus } from "./live-status";
 import { SignedVideo } from "./live-tile";
 import { NoAgency } from "./no-agency";
@@ -36,25 +38,42 @@ export type DetailFrom = "incoming" | "past";
 
 const backHref = { incoming: "/agency/orders", past: "/agency/past" } as const;
 
+// Back to the tab of "Pekerjaan masuk" the job belongs to ("Perlu petugas", "Ditugaskan", ...), so the agency
+// lands where it came from; the other pages go back to their list.
+const incomingTab = { unassigned: "unassigned", assigned: "assigned", inProgress: "inProgress", overdue: "overdue", missed: "missed", completed: null } as const;
+
 type Read = { job: AgencyJob | null; cleaners: AgencyCleaner[]; stream: LiveStream | null } | "noAgency";
 
 // One job of the agency (D2, after the mocks Partner-Job and Partner-Job-Done): its order number, what,
 // when and where, the agency's fee ("perkiraan" until check-out, B4) and the customer's note (B7), who
 // cleans it (or the assign control while nobody has), how far it has got, and its live view while
-// under way or its recording once finished. ?order=<id> names it; agency_jobs() lists this agency's
+// under way or its recording once finished (nothing to watch when its window is over and nobody checked
+// in: "Tidak terlaksana", with no assign control, 2026-12-01). ?order=<id> names it; agency_jobs() lists this agency's
 // jobs only, so another agency's id (or any unknown one) answers "not found" like an id that does not
 // exist. The video link is made on the server only after the database said this agency may watch
 // (SignedVideo, Replay). Everything is read with the agency's own session.
 export async function JobDetail({ searchParams, from }: { searchParams: Promise<SearchParams>; from: DetailFrom }) {
-  const [t, locale, params] = await Promise.all([getTranslations("AgencyJobPage"), getLocale(), searchParams]);
+  const [t, tOrders, locale, params] = await Promise.all([getTranslations("AgencyJobPage"), getTranslations("AgencyOrdersPage"), getLocale(), searchParams]);
   const requested = typeof params.order === "string" && uuidPattern.test(params.order) ? params.order.toLowerCase() : null;
 
-  const back = (
-    <Link href={backHref[from]} className={`${textLink} self-start text-sm`}>
+  // The list as it was left: its search, and the tab "Semua" or the recording filter (2026-12-01).
+  const search = parseSearch(params.q);
+  const recording = parsePastRecording(params.recording);
+  const listHref = (status: IncomingStatus | null) => {
+    const query = new URLSearchParams();
+    if (from === "incoming" && status) query.set("status", status);
+    if (from === "past" && recording) query.set("recording", recording);
+    if (search) query.set("q", search);
+    const text = query.toString();
+    return text ? `${backHref[from]}?${text}` : backHref[from];
+  };
+  const backLink = (href: string) => (
+    <BackLink href={href} className={`${textLink} self-start text-sm`}>
       <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
       {t(`back.${from}`)}
-    </Link>
+    </BackLink>
   );
+  const back = backLink(listHref(params.tab === "all" ? "all" : null));
 
   let data: Read;
   try {
@@ -99,6 +118,8 @@ export async function JobDetail({ searchParams, from }: { searchParams: Promise<
   const serviceName = service?.name[locale] ?? t("serviceFallback");
   const area = areas.find((candidate) => candidate.id === job.areaId)?.name[locale] ?? job.areaId;
   const progress = jobProgress(job, new Date());
+  const tab = incomingTab[progress];
+  const backToList = from === "incoming" && tab && params.tab !== "all" ? backLink(listHref(tab)) : back;
   const date = formatAgencyDate(jakartaDateOf(job.startsAt), locale, "long");
   const window = labels.window(job);
   const when = t("whenValue", { date, window });
@@ -120,7 +141,7 @@ export async function JobDetail({ searchParams, from }: { searchParams: Promise<
 
   return (
     <ClientMessages namespaces={["AgencyLiveStream", "AgencyRecordingPlayer", "AgencyOrdersPage"]}>
-      {back}
+      {backToList}
       <header className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-display text-title font-semibold text-ink">{serviceName}</h1>
@@ -141,7 +162,7 @@ export async function JobDetail({ searchParams, from }: { searchParams: Promise<
               ))}
             </dl>
           </Panel>
-          <Video job={job} stream={stream} serviceName={serviceName} />
+          <Video job={job} stream={stream} serviceName={serviceName} missed={progress === "missed"} />
         </div>
 
         <aside aria-label={t("asideLabel")} className="flex min-w-0 flex-col gap-6">
@@ -157,8 +178,19 @@ export async function JobDetail({ searchParams, from }: { searchParams: Promise<
             ) : (
               <p className="text-sm text-ink-muted">{t("noCleaner")}</p>
             )}
-            {/* Until check-in the agency may still choose or change the cleaner; the database checks it too. */}
-            {!job.checkedInAt && !job.completedAt ? <AssignCleaner orderId={job.id} cleaners={choices} cleanerId={job.cleanerId} /> : null}
+            {/* Until check-in the agency may still choose or change the cleaner; the database checks it too. Not
+                once the window is over: then the job did not take place and the page says why. */}
+            {progress === "missed" ? (
+              <p className="flex items-start gap-2 text-sm text-ink-muted">
+                <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                {t("missedCleaner")}
+              </p>
+            ) : !job.checkedInAt && !job.completedAt ? (
+              <>
+                {isUrgent(job, new Date()) ? <UrgentPill label={tOrders("urgent", { time: labels.time(orderCutoffAt(job.startsAt)) })} /> : null}
+                <AssignCleaner orderId={job.id} orderCode={job.orderCode} cleaners={choices} cleanerId={job.cleanerId} />
+              </>
+            ) : null}
           </Panel>
           <Panel id="steps-title" title={t("stepsTitle")}>
             <ol className="flex flex-col gap-3.5">
@@ -209,7 +241,7 @@ function Step({ done, label, value }: { done: boolean; label: string; value: str
 
 // The live view while the job is under way, or the recording once it is finished. Before check-in
 // there is nothing to watch yet, and the panel says when there will be.
-async function Video({ job, stream, serviceName }: { job: AgencyJob; stream: LiveStream | null; serviceName: string }) {
+async function Video({ job, stream, serviceName, missed }: { job: AgencyJob; stream: LiveStream | null; serviceName: string; missed: boolean }) {
   const [t, locale] = await Promise.all([getTranslations("AgencyJobPage"), getLocale()]);
   const labels = await getSlotLabels(locale);
   const now = new Date();
@@ -243,7 +275,8 @@ async function Video({ job, stream, serviceName }: { job: AgencyJob; stream: Liv
 
   if (job.checkedInAt && stream) {
     return (
-      <Panel id="video-title" title={t("liveTitle")} action={<LiveStatus orderId={job.id} initial={stream.status} />}>
+      <LiveStateProvider initial={stream.status}>
+      <Panel id="video-title" title={t("liveTitle")} action={<LiveStatus orderId={job.id} />}>
         <Suspense
           fallback={
             <div aria-busy="true" className="flex aspect-video w-full items-center justify-center rounded-md bg-frame">
@@ -259,12 +292,13 @@ async function Video({ job, stream, serviceName }: { job: AgencyJob; stream: Liv
           {t("recordingAfter")}
         </p>
       </Panel>
+      </LiveStateProvider>
     );
   }
 
   return (
     <Panel id="video-title" title={t("liveTitle")}>
-      <Quiet icon={VideoOff} text={t(job.checkedInAt ? "liveNone" : "liveLater")} />
+      <Quiet icon={VideoOff} text={t(job.checkedInAt ? "liveNone" : missed ? "liveMissed" : "liveLater")} />
     </Panel>
   );
 }

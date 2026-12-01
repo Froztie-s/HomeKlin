@@ -7,7 +7,8 @@ import { emptyFlowMemory, nextFlowMemory, type FlowMemory } from "@/components/c
 // private window), so every call is guarded and the tab's memory stands in.
 // flow-entry-tracker.tsx records every page; booking-header.tsx reads it when "Kembali" is pressed.
 
-type Stored = { memory: FlowMemory; last: string | null };
+/** previous: the page before `last`, when going back in the browser leads there; null when that is unknown. */
+type Stored = { memory: FlowMemory; last: string | null; previous?: string | null; index?: number | null };
 
 const key = "homeklin:flow-memory";
 let fallback: Stored = { memory: emptyFlowMemory, last: null };
@@ -22,7 +23,8 @@ function parse(text: string | null): Stored | null {
     if ((typeof exit !== "string" && exit !== null) || typeof moves !== "number" || (typeof last !== "string" && last !== null)) {
       return null;
     }
-    return { memory: { exit, moves }, last };
+    const { previous, index } = value as { previous?: unknown; index?: unknown };
+    return { memory: { exit, moves }, last, previous: typeof previous === "string" ? previous : null, index: typeof index === "number" ? index : null };
   } catch {
     return null;
   }
@@ -50,15 +52,22 @@ function write(stored: Stored): void {
  * Records a page (its path without the language prefix, with its query), opened from `from`: the page
  * before it on this site, or null when there is none (opened from another site, or typed in).
  */
-export function recordVisit(href: string, from: string | null): void {
+export function recordVisit(href: string, from: string | null, index: number | null = null): void {
   if (href === from) return;
-  const { memory } = read();
-  write({ memory: nextFlowMemory(from === null ? emptyFlowMemory : memory, from, href), last: href });
+  const { memory, index: before = null } = read();
+  // One entry further on: the page before lies right behind. A replaced page, or one reached by going back, not.
+  const behind = index !== null && before !== null && index === before + 1;
+  write({ memory: nextFlowMemory(from === null ? emptyFlowMemory : memory, from, href), last: href, previous: behind ? from : null, index });
 }
 
 /** The last page recorded in this tab, or null. */
 export function lastVisit(): string | null {
   return read().last;
+}
+
+/** The page before this one, when the browser's own back leads there; null otherwise. */
+export function previousVisit(): string | null {
+  return read().previous ?? null;
 }
 
 export function currentFlowMemory(): FlowMemory {

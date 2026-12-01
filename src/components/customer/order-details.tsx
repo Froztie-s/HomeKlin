@@ -1,8 +1,10 @@
 import { ArrowLeft, CircleHelp } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { BackLink } from "@/components/ui/back-link";
 import type { ReactNode } from "react";
 import { OrderReview } from "@/components/reviews/order-review";
 import { canReview } from "@/components/reviews/rating";
+import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { ClientMessages } from "@/i18n/client-messages";
 import { Link } from "@/i18n/navigation";
 import type { CustomerOrder } from "@/lib/booking/orders";
@@ -12,6 +14,7 @@ import { flowCard, flowCardTitle, flowOutlineButton, flowPrimaryButton, flowText
 import { liveInProgress } from "./live-status";
 import { OrderHero } from "./order-hero";
 import { OrderLive } from "./order-live";
+import { OrderMissed } from "./order-missed";
 import { OrderRecording } from "./order-recording";
 import { BackToHistoryLink } from "./history-memory";
 import { orderStage } from "./order-stage";
@@ -33,6 +36,8 @@ type OrderDetailsProps = {
   now: Date;
   /** An order not finished yet is listed on /home, so its way back leads there (2026-11-20). */
   fromHome?: boolean;
+  /** Opened from its payment step, and still to be paid: the way back leads there. */
+  fromPayment?: boolean;
 };
 
 // One order's page, /orders?order=<id> (T12, restyled in D5 after the Customer-Orders mock): for a paid
@@ -41,7 +46,7 @@ type OrderDetailsProps = {
 // order number, the service, the time, the address, the customer's note (B7) and how it was paid (B8),
 // and for an order waiting for payment "Bayar sekarang" (T10). Beside it, the way to help. It speaks
 // as HomeKlin only: the order as the customer reads it never carries the agency (listMyOrders).
-export async function OrderDetails({ order, serviceName, duration, areaName, now, fromHome = false }: OrderDetailsProps) {
+export async function OrderDetails({ order, serviceName, duration, areaName, now, fromHome = false, fromPayment = false }: OrderDetailsProps) {
   const locale = await getLocale();
   const [t, tMethod, tPayment, tReplay, tStage, words] = await Promise.all([
     getTranslations("OrderConfirmation"),
@@ -83,10 +88,13 @@ export async function OrderDetails({ order, serviceName, duration, areaName, now
 
   return (
     <div className="flex flex-col gap-5">
-      <BackToList toHome={fromHome} />
+      {/* Only before the job starts: a live view or a replay is never disturbed. */}
+      {(paid && (stage === "paid" || stage === "assigned")) || awaitingPayment ? <AutoRefresh /> : null}
+      <BackToList toHome={fromHome} payment={fromPayment ? paymentStepHref(order.id) : undefined} />
       {paid ? <OrderHero order={order} serviceName={service} arrival={words.arrival(order)} now={now} /> : null}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-6">
         <div className="flex min-w-0 flex-col gap-5">
+          {stage === "missed" ? <OrderMissed orderId={order.id} /> : null}
           {paid || awaitingPayment ? <OrderTimelineCard order={order} /> : null}
           {live ? (
             <div className="overflow-hidden rounded-lg bg-card [&>section]:border-t-0">
@@ -199,20 +207,20 @@ export async function HelpCard() {
 }
 
 /** Back to where the order is listed: /home for one still to come, the history (/orders) otherwise. */
-export async function BackToList({ toHome = false }: { toHome?: boolean }) {
+export async function BackToList({ toHome = false, payment }: { toHome?: boolean; payment?: string }) {
   const t = await getTranslations("OrdersPage");
   const className =
     "inline-flex min-h-touch w-fit items-center gap-2 rounded-sm text-sm font-semibold text-primary underline-offset-4 transition-colors duration-150 ease-out-quart hover:underline active:text-band";
   const label = (
     <>
       <ArrowLeft className="size-4.5 shrink-0" aria-hidden="true" />
-      {t(toHome ? "backToHome" : "backToList")}
+      {t(payment ? "backToPayment" : toHome ? "backToHome" : "backToList")}
     </>
   );
-  return toHome ? (
-    <Link href="/home" className={className}>
+  return payment || toHome ? (
+    <BackLink href={payment ?? "/home"} className={className}>
       {label}
-    </Link>
+    </BackLink>
   ) : (
     <BackToHistoryLink className={className}>{label}</BackToHistoryLink>
   );
